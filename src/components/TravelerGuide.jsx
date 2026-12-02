@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Train, ArrowRightLeft, FileCheck2, AlertTriangle, Clock, MapPin, ArrowUpRight, Info } from 'lucide-react';
+import { Train, ArrowRightLeft, FileCheck2, AlertTriangle, Clock, MapPin, ArrowUpRight, Info, RadioTower } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { INCIDENT_COLUMNS, severityStyle, severityLabel, timeAgo } from '../lib/incidentsHelper';
 
@@ -69,9 +69,19 @@ const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones }) =>
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [officialFeed, setOfficialFeed] = useState({ items: [], weather: null });
 
   useEffect(() => {
     let active = true;
+
+    fetch('/api/rodalies')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (active && json && Array.isArray(json.items)) {
+          setOfficialFeed({ items: json.items.slice(0, 4), weather: json.weather || null });
+        }
+      })
+      .catch(() => {});
 
     const fetchLatest = async () => {
       const { data, error } = await supabase
@@ -268,6 +278,32 @@ const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones }) =>
                   </p>
                 </div>
               ))}
+            </div>
+          )}
+
+          {officialFeed.items.length > 0 && (
+            <div className="pt-5 border-t border-zinc-800 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-zinc-200 flex items-center gap-2">
+                  <RadioTower size={14} className="text-blue-400" />
+                  Avisos oficiales de Rodalies de Catalunya (directo)
+                </p>
+                {officialFeed.weather?.temperature != null && (
+                  <span className="text-[11px] font-bold text-zinc-400">
+                    Tarragona ahora: {officialFeed.weather.temperature} °C · Viento {officialFeed.weather.windSpeed} km/h
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {officialFeed.items.map((item, idx) => (
+                  <div key={`${item.pubDate}-${idx}`} className="bg-zinc-950/70 border border-zinc-800 rounded-2xl p-4 space-y-1.5">
+                    <p className="text-xs font-bold text-zinc-100 leading-snug">{item.title}</p>
+                    {item.description && (
+                      <p className="text-[11px] text-zinc-400 leading-relaxed">{item.description}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </article>

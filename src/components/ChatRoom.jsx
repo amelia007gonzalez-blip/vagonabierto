@@ -9,7 +9,7 @@ import PhotoMessage from './PhotoMessage';
 import AdBanner from './AdBanner';
 
 const MESSAGE_LIMIT = 500;
-const MESSAGE_WINDOW_DAYS = 7;
+const HISTORY_FETCH_LIMIT = 50;
 const emojis = ['😊','😂','🔥','🚀','🚆','⏰','⚠️','👍','❤️','🙌','😴','😤','🎉','💪','✌️','🫶'];
 
 // Free public radio streams (CORS-friendly direct MP3/AAC)
@@ -21,7 +21,13 @@ const stations = [
 ];
 
 const MESSAGE_COLUMNS = 'id, room_id, zone, user_id, user_name, user_avatar, text, image_path, is_system, created_at';
-const messageWindowStart = () => new Date(Date.now() - MESSAGE_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
+const formatMessageTime = (iso) => {
+  const date = new Date(iso);
+  const day = date.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `${day} · ${time}`;
+};
 
 const insertMessage = async (payload) => {
   const { data, error } = await supabase
@@ -64,15 +70,14 @@ const ChatRoom = ({ user, room, zone, onBack, onSignOut }) => {
         .from('messages')
         .select(MESSAGE_COLUMNS)
         .eq('room_id', room.id)
-        .gte('created_at', messageWindowStart())
-        .order('created_at', { ascending: true })
-        .limit(200);
+        .order('created_at', { ascending: false })
+        .limit(HISTORY_FETCH_LIMIT);
 
       if (!active) return;
       if (error || !Array.isArray(data)) {
         setLoadError(true);
       } else {
-        setMessages(data);
+        setMessages([...data].reverse());
       }
       setLoading(false);
     };
@@ -338,7 +343,7 @@ const ChatRoom = ({ user, room, zone, onBack, onSignOut }) => {
                 </div>
                 <div className="flex items-center gap-3 mt-1">
                   <span className="text-[9px] text-zinc-500">
-                    {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {formatMessageTime(msg.created_at)}
                   </span>
                   {isMe && confirmDeleteId !== msg.id && (
                     <button onClick={() => setConfirmDeleteId(msg.id)} aria-label="Borrar mensaje"
