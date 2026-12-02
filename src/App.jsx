@@ -7,7 +7,10 @@ import StandardsScreen from './components/StandardsScreen';
 import SelectionScreen from './components/SelectionScreen';
 import ChatRoom from './components/ChatRoom';
 import AuthScreen from './components/AuthScreen';
-import LegalModal, { LEGAL_SECTIONS } from './components/LegalModal';
+import LegalModal from './components/LegalModal';
+import { LEGAL_SECTIONS } from './lib/legalContent';
+import TravelerGuide from './components/TravelerGuide';
+import AdBanner from './components/AdBanner';
 import { HorariosPage, EstacionesPage } from './components/InfoPages';
 import { IncidentsPage } from './components/IncidentsPage';
 import { useSession } from './lib/auth';
@@ -224,6 +227,15 @@ const App = () => {
                 </button>
               </div>
             </section>
+
+            {/* Public editorial guide & latest incidents */}
+            <TravelerGuide
+              onOpenIncidents={() => go(VIEWS.INCIDENCIAS)}
+              onOpenHorarios={() => go(VIEWS.HORARIOS)}
+              onOpenEstaciones={() => go(VIEWS.ESTACIONES)}
+            />
+
+            <AdBanner />
           </div>
         )}
 

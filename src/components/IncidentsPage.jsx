@@ -3,26 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, AlertTriangle, RotateCw, AlertCircle, Send } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { CHAT_ROUTES, ZONES, SEVERITY_LEVELS } from '../lib/chatConfig';
+import { INCIDENT_COLUMNS, severityStyle, severityLabel, timeAgo } from '../lib/incidentsHelper';
 
-const INCIDENT_COLUMNS = 'id, line_id, zone, severity, description, user_name, created_at';
 const INCIDENT_LIMIT = 100;
 const DESCRIPTION_LIMIT = 500;
-
-const severityStyle = {
-  high: 'bg-red-500/10 border-red-500/30 text-red-400',
-  medium: 'bg-orange-500/10 border-orange-500/30 text-orange-400',
-  low: 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400',
-};
-const severityLabel = Object.fromEntries(SEVERITY_LEVELS.map(s => [s.value, s.label]));
-
-const timeAgo = (iso) => {
-  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (minutes < 1) return 'ahora mismo';
-  if (minutes < 60) return `hace ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `hace ${hours} h`;
-  return new Date(iso).toLocaleDateString([], { day: '2-digit', month: '2-digit' });
-};
 
 const emptyForm = { userName: '', line: CHAT_ROUTES[0].id, zone: ZONES[0], severity: 'medium', description: '' };
 

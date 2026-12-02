@@ -20,7 +20,7 @@ const stations = [
   { name: 'M80 Radio', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/M80RADIO.mp3' },
 ];
 
-const MESSAGE_COLUMNS = 'id, room_id, zone, user_id, user_name, user_avatar, text, image_path, created_at';
+const MESSAGE_COLUMNS = 'id, room_id, zone, user_id, user_name, user_avatar, text, image_path, is_system, created_at';
 const messageWindowStart = () => new Date(Date.now() - MESSAGE_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
 const insertMessage = async (payload) => {
@@ -303,7 +303,8 @@ const ChatRoom = ({ user, room, zone, onBack, onSignOut }) => {
           <p className="text-center text-sm text-zinc-500 py-8">Todavía no hay mensajes. Sé el primero en escribir.</p>
         )}
         {messages.map((msg) => {
-          const isMe = msg.user_id === user?.id;
+          const isMe = Boolean(user?.id) && msg.user_id === user.id;
+          const isOfficial = Boolean(msg.is_system);
           return (
             <motion.div key={msg.id}
               initial={{ opacity: 0, x: isMe ? 20 : -20 }}
@@ -315,14 +316,22 @@ const ChatRoom = ({ user, room, zone, onBack, onSignOut }) => {
               )}
               <div className={`max-w-[78%] flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                 {!isMe && (
-                  <span className="text-[10px] font-bold text-zinc-400 mb-1 ml-1">
-                    {msg.user_name} · <span className="text-zinc-500">{msg.zone}</span>
+                  <span className="text-[10px] font-bold text-zinc-400 mb-1 ml-1 flex items-center gap-1.5 flex-wrap">
+                    <span>{msg.user_name}</span>
+                    {isOfficial && (
+                      <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/30">
+                        Oficial
+                      </span>
+                    )}
+                    <span className="text-zinc-500">· {msg.zone}</span>
                   </span>
                 )}
                 <div className={`px-4 py-3 rounded-2xl border text-sm font-medium leading-relaxed space-y-2 ${
                   isMe
                     ? 'bg-blue-600 border-blue-500 text-white rounded-tr-sm'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-100 rounded-tl-sm'
+                    : isOfficial
+                      ? 'bg-orange-500/10 border-orange-500/30 text-zinc-100 rounded-tl-sm'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-100 rounded-tl-sm'
                 }`}>
                   {msg.image_path && <PhotoMessage alias={msg.user_name} path={msg.image_path} />}
                   {msg.text && <p className="break-words"><MentionText text={msg.text} isMe={isMe} /></p>}
@@ -404,7 +413,7 @@ const ChatRoom = ({ user, room, zone, onBack, onSignOut }) => {
             </button>
           </form>
         </div>
-        <AdBanner />
+        {!loading && !loadError && messages.length > 0 && <AdBanner />}
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ const AdBanner = () => {
 
   useEffect(() => {
     if (!adsEnabled) return;
-    if (!document.getElementById(AD_SCRIPT_ID)) {
+    if (!document.getElementById(AD_SCRIPT_ID) && !document.querySelector('script[src*="adsbygoogle.js"]')) {
       const script = document.createElement('script');
       script.id = AD_SCRIPT_ID;
       script.async = true;
@@ -17,7 +17,11 @@ const AdBanner = () => {
       script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${AD_CLIENT}`;
       document.head.appendChild(script);
     }
-    (window.adsbygoogle = window.adsbygoogle || []).push({});
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch {
+      // Ignora reintentos duplicados de AdSense en montajes estrictos
+    }
   }, [adsEnabled]);
 
   return (

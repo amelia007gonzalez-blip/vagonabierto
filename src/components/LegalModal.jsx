@@ -1,31 +1,17 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { X, Users, Mail, ShieldCheck } from 'lucide-react';
+import { LEGAL_SECTIONS } from '../lib/legalContent';
 
-export const LEGAL_SECTIONS = {
-  about: {
-    label: 'Quiénes somos',
-    title: 'Quiénes somos',
-    icon: Users,
-    text: 'Vagón Abierto es una comunidad y chat independiente en tiempo real creado para conectar a los viajeros de tren, compartir incidencias de las vías al momento y amenizar los trayectos con radio en directo.',
-  },
-  contact: {
-    label: 'Contacto',
-    title: 'Contacto',
-    icon: Mail,
-    text: 'Para dudas, sugerencias o soporte técnico, escríbenos a:',
-    email: 'nhemesysgonzalez@gmail.com',
-  },
-  privacy: {
-    label: 'Política de Privacidad',
-    title: 'Política de Privacidad',
-    icon: ShieldCheck,
-    text: 'Respetamos tu privacidad: solo usamos un alias y correo para el acceso al chat. Este sitio utiliza cookies propias y de terceros (Google AdSense) para mostrar publicidad relevante y mejorar la experiencia de navegación.',
-  },
+const SECTION_ICONS = {
+  about: Users,
+  contact: Mail,
+  privacy: ShieldCheck,
 };
 
 const LegalModal = ({ sectionKey, onClose }) => {
   const section = LEGAL_SECTIONS[sectionKey];
+  const Icon = SECTION_ICONS[sectionKey] || Users;
 
   useEffect(() => {
     if (!section) return;
@@ -37,7 +23,6 @@ const LegalModal = ({ sectionKey, onClose }) => {
   }, [section, onClose]);
 
   if (!section) return null;
-  const Icon = section.icon;
 
   return (
     <motion.div
