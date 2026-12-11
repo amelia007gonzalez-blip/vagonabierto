@@ -1,71 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Train, ArrowRightLeft, FileCheck2, AlertTriangle, Clock, MapPin, ArrowUpRight, Info, RadioTower } from 'lucide-react';
+import { Train, ArrowRightLeft, FileCheck2, AlertTriangle, Clock, MapPin, ArrowUpRight, Info, RadioTower, BookOpen } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { INCIDENT_COLUMNS, severityStyle, severityLabel, timeAgo } from '../lib/incidentsHelper';
-
-const LINE_GUIDES = [
-  {
-    code: 'R14',
-    badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-    route: 'Lleida Pirineus ↔ Tarragona ↔ Barcelona',
-    stations: 'Lleida, La Plana-Picamoixons, Montblanc, Tarragona, Altafulla, Torredembarra, Sant Vicenç de Calders, Vilanova, Barcelona Sants y Estació de França.',
-    note: 'Alternativa interior hacia Lleida y conexión rápida con la costa del Tarragonès y Garraf.',
-  },
-  {
-    code: 'R15',
-    badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-    route: 'Riba-roja d’Ebre / Reus ↔ Tarragona ↔ Barcelona',
-    stations: 'Móra la Nova, Falset-Marçà, Reus, Vila-seca, Tarragona, Torredembarra, Sant Vicenç de Calders, Barcelona Sants y Estació de França.',
-    note: 'Eje diario muy utilizado entre el Baix Camp, Priorat y Barcelona. Conviene revisar si el servicio circula directo o con parada en todas las estaciones del Garraf.',
-  },
-  {
-    code: 'R16',
-    badge: 'bg-red-500/15 text-red-300 border-red-500/30',
-    route: 'Tortosa / Ulldecona ↔ Tarragona ↔ Barcelona',
-    stations: 'Ulldecona, Tortosa, L’Aldea-Amposta, L’Ametlla de Mar, L’Hospitalet de l’Infant, Cambrils, Vila-seca / Salou-PortAventura, Tarragona, Sant Vicenç de Calders y Barcelona Sants.',
-    note: 'Corredor principal de Terres de l’Ebre y Costa Daurada. Combina trenes Regionales y Regional Exprés con distinta duración de trayecto.',
-  },
-  {
-    code: 'RT1',
-    badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-    route: 'Tarragona ↔ Vila-seca ↔ Reus ↔ La Plana-Picamoixons',
-    stations: 'Tarragona, Vila-seca, Reus, La Selva del Camp, Alcover y La Plana-Picamoixons.',
-    note: 'Servicio de cercanías del Camp de Tarragona pensado para desplazamientos laborales, universitarios y enlaces hacia la R14 y la R15.',
-  },
-  {
-    code: 'RT2',
-    badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    route: 'L’Arboç ↔ Sant Vicenç de Calders ↔ Tarragona ↔ Salou-PortAventura',
-    stations: 'L’Arboç, El Vendrell, Sant Vicenç de Calders, Torredembarra, Altafulla-Tamarit, Tarragona y Salou-PortAventura.',
-    note: 'Conecta el Baix Penedès y el litoral norte de Tarragona sin necesidad de hacer cambios hasta la costa.',
-  },
-];
-
-const TRANSFER_TIPS = [
-  'Consulta las pantallas de vía antes de bajar: muchos enlaces entre Regionales (R14/R15/R16) y la R2 Sud en Sant Vicenç de Calders salen desde andenes distintos comunicados por paso inferior.',
-  'En hora punta (07:00–09:00 y 17:30–19:30), deja un margen mínimo de 8 a 12 minutos entre trenes por posibles ajustes de vía o retenciones en el túnel de Barcelona.',
-  'Comprueba si tu título (T-mobilitat, ATM Camp de Tarragona o Abono Recurrente) exige validar de nuevo en los tornos o máquinas de transbordo antes de subir al segundo tren.',
-  'Si viajas hacia Passeig de Gràcia o Estació de França, confirma en megafonía o con otros viajeros si el tren continúa más allá de Barcelona Sants.',
-];
-
-const REFUND_STEPS = [
-  {
-    title: '1. Solicita el justificante de retraso',
-    detail: 'Pídelo en la taquilla o atención al cliente de tu estación de destino al bajar, o descárgalo online en la web oficial de Rodalies de Catalunya indicando fecha, trayecto y franja horaria.',
-  },
-  {
-    title: '2. Conserva tu billete o localizador',
-    detail: 'Guarda el billete físico, el código QR de la app o el justificante de compra. Lo necesitarás para tramitar cualquier compensación o devolución exprés.',
-  },
-  {
-    title: '3. Tramita la devolución o indemnización en Renfe',
-    detail: 'En servicios Regionales y Media Distancia con demoras indemnizables (habitualmente desde 15, 30 o 60 min según tarifa), accede a renfe.com en el apartado "Indemnización por retraso" pasadas 24 horas o acude a taquilla dentro del plazo vigente. En Rodalies con incidencias graves declaradas, consulta en taquilla el canje "Devuelve Exprés".',
-  },
-];
+import { LINE_GUIDES, TRANSFER_TIPS, REFUND_STEPS } from '../lib/travelerGuideData';
 
 const PUBLIC_INCIDENTS_LIMIT = 5;
 
-const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones }) => {
+const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones, onOpenGuia }) => {
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -119,6 +60,13 @@ const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones }) =>
     };
   }, []);
 
+  const handleLinkClick = (e, callback) => {
+    if (callback) {
+      e.preventDefault();
+      callback();
+    }
+  };
+
   return (
     <section id="guia-viajero" aria-labelledby="guia-viajero-heading" className="py-16 container mx-auto px-6">
       <div className="max-w-5xl mx-auto space-y-12">
@@ -134,6 +82,17 @@ const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones }) =>
           <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
             Consulta sin necesidad de registro el detalle de las líneas ferroviarias entre Tarragona, Terres de l’Ebre y Barcelona, recomendaciones de transbordo, trámites de puntualidad y los últimos avisos compartidos por la comunidad.
           </p>
+          {onOpenGuia && (
+            <div className="pt-2">
+              <a
+                href="/guia-rodalies"
+                onClick={(e) => handleLinkClick(e, onOpenGuia)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-zinc-900 border border-zinc-700 hover:border-vagon-red text-white text-xs font-bold uppercase tracking-wider transition-colors"
+              >
+                <BookOpen size={14} className="text-vagon-red" /> Leer guía completa de Rodalies
+              </a>
+            </div>
+          )}
         </header>
 
         {/* Bloque 1: Líneas principales */}
@@ -146,12 +105,12 @@ const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones }) =>
               </h3>
             </div>
             <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-wider">
-              <button onClick={onOpenHorarios} className="text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 transition-colors">
+              <a href="/horarios" onClick={(e) => handleLinkClick(e, onOpenHorarios)} className="text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 transition-colors">
                 <Clock size={14} /> Ver horarios
-              </button>
-              <button onClick={onOpenEstaciones} className="text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 transition-colors">
+              </a>
+              <a href="/estaciones" onClick={(e) => handleLinkClick(e, onOpenEstaciones)} className="text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 transition-colors">
                 <MapPin size={14} /> Estaciones
-              </button>
+              </a>
             </div>
           </div>
 
@@ -230,12 +189,13 @@ const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones }) =>
                 </p>
               </div>
             </div>
-            <button
-              onClick={onOpenIncidents}
+            <a
+              href="/incidencias"
+              onClick={(e) => handleLinkClick(e, onOpenIncidents)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold uppercase tracking-wider transition-colors"
             >
               Ver tablero completo <ArrowUpRight size={14} />
-            </button>
+            </a>
           </div>
 
           {loading && (

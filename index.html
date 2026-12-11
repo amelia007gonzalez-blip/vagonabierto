@@ -4,16 +4,203 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vagón Abierto · Chat de viajeros de Tarragona</title>
-    <meta property="og:image" content="https://bolt.new/static/og_default.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://bolt.new/static/og_default.png">
-    <!-- Google AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8658194944123749"
-     crossorigin="anonymous"></script>
+    <title>Vagón Abierto · Guía Rodalies Tarragona-Barcelona y Chat de Viajeros</title>
+    <meta
+      name="description"
+      content="Comunidad independiente de viajeros de tren entre Tarragona y Barcelona. Consulta la guía de líneas R14, R15, R16, RT1 y RT2, horarios orientativos, incidencias en tiempo real y chat por línea."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:title" content="Vagón Abierto · Guía Rodalies Tarragona-Barcelona y Chat de Viajeros" />
+    <meta
+      property="og:description"
+      content="Guía práctica de Rodalies Tarragona ↔ Barcelona (R14, R15, R16, RT1 y RT2), horarios orientativos, avisos de incidencias y comunidad de pasajeros."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://vagonabierto.vercel.app/" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin:0;background:#09090b;color:#f4f4f5;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
+    <div id="root">
+      <div style="max-width:960px;margin:0 auto;padding:32px 20px;">
+        <header style="border-bottom:1px solid #27272a;padding-bottom:20px;margin-bottom:32px;">
+          <p style="font-size:12px;text-transform:uppercase;letter-spacing:0.12em;color:#f87171;font-weight:700;margin:0 0 8px;">
+            Comunidad de pasajeros · Tarragona ↔ Barcelona
+          </p>
+          <h1 style="font-size:32px;line-height:1.15;margin:0 0 12px;color:#ffffff;">
+            Vagón Abierto: Guía de Rodalies Tarragona-Barcelona y Comunidad de Viajeros
+          </h1>
+          <p style="color:#a1a1aa;margin:0 0 16px;">
+            Plataforma independiente creada por y para pasajeros habituales del corredor ferroviario entre Tarragona, el Camp de Tarragona, Terres de l’Ebre y Barcelona. Información práctica de líneas, horarios orientativos, consejos de transbordo, incidencias en tiempo real y salas de conversación por trayecto.
+          </p>
+          <nav aria-label="Navegación principal" style="display:flex;flex-wrap:wrap;gap:14px;font-size:14px;">
+            <a href="/" style="color:#ffffff;font-weight:600;text-decoration:none;">Inicio</a>
+            <a href="/guia-rodalies" style="color:#f87171;font-weight:600;text-decoration:none;">Guía Rodalies</a>
+            <a href="/horarios" style="color:#d4d4d8;text-decoration:none;">Horarios</a>
+            <a href="/estaciones" style="color:#d4d4d8;text-decoration:none;">Estaciones</a>
+            <a href="/incidencias" style="color:#d4d4d8;text-decoration:none;">Incidencias en Red</a>
+            <a href="/quienes-somos" style="color:#d4d4d8;text-decoration:none;">Quiénes somos</a>
+            <a href="/contacto" style="color:#d4d4d8;text-decoration:none;">Contacto</a>
+            <a href="/privacidad" style="color:#d4d4d8;text-decoration:none;">Política de Privacidad</a>
+          </nav>
+        </header>
+
+        <main>
+          <section aria-labelledby="sobre-vagon-abierto" style="margin-bottom:36px;">
+            <h2 id="sobre-vagon-abierto" style="font-size:24px;color:#ffffff;margin:0 0 12px;">
+              ¿Qué es Vagón Abierto y cómo ayuda en tus desplazamientos diarios?
+            </h2>
+            <p style="color:#d4d4d8;margin:0 0 12px;">
+              Cada día miles de personas viajan en tren entre Tarragona, Reus, Cambrils, Salou, Tortosa, El Vendrell y Barcelona por trabajo, estudios o gestiones personales. Vagón Abierto nace como un punto de encuentro digital y una guía práctica abierta para consultar información útil del corredor sur de Catalunya sin necesidad de registro previo para los contenidos informativos.
+            </p>
+            <p style="color:#d4d4d8;margin:0;">
+              Además del tablero público de incidencias y la guía detallada de estaciones, transbordos y reclamaciones por retraso, los viajeros registrados pueden entrar a salas de chat organizadas por línea para compartir el estado real de los andenes, avisar de cambios de vía en Sant Vicenç de Calders o escuchar radio en directo durante el trayecto.
+            </p>
+          </section>
+
+          <section aria-labelledby="guia-lineas" style="margin-bottom:36px;">
+            <h2 id="guia-lineas" style="font-size:24px;color:#ffffff;margin:0 0 16px;">
+              Guía de líneas de Rodalies y Regionales: R14, R15, R16, RT1 y RT2
+            </h2>
+
+            <article style="background:#18181b;border:1px solid #27272a;border-radius:12px;padding:18px;margin-bottom:14px;">
+              <h3 style="margin:0 0 8px;color:#ffffff;font-size:18px;">Línea R14: Lleida Pirineus ↔ Tarragona ↔ Barcelona</h3>
+              <p style="color:#d4d4d8;margin:0 0 8px;">
+                <strong>Recorrido y estaciones clave:</strong> Lleida Pirineus, Les Borges Blanques, Montblanc, La Plana-Picamoixons, Tarragona, Altafulla-Tamarit, Torredembarra, Sant Vicenç de Calders, Vilanova i la Geltrú, Barcelona Sants, Passeig de Gràcia y Estació de França.
+              </p>
+              <p style="color:#a1a1aa;margin:0;">
+                Conecta la provincia de Lleida y la Conca de Barberà con el litoral del Tarragonès y el área metropolitana de Barcelona. Es una alternativa habitual para enlazar el interior con la costa y realizar transbordos en La Plana-Picamoixons hacia Reus y el Camp de Tarragona.
+              </p>
+            </article>
+
+            <article style="background:#18181b;border:1px solid #27272a;border-radius:12px;padding:18px;margin-bottom:14px;">
+              <h3 style="margin:0 0 8px;color:#ffffff;font-size:18px;">Línea R15: Riba-roja d’Ebre / Reus ↔ Tarragona ↔ Barcelona</h3>
+              <p style="color:#d4d4d8;margin:0 0 8px;">
+                <strong>Recorrido y estaciones clave:</strong> Riba-roja d’Ebre, Flix, Móra la Nova, Falset-Marçà, Reus, Vila-seca, Tarragona, Torredembarra, Sant Vicenç de Calders, Barcelona Sants, Passeig de Gràcia y Estació de França.
+              </p>
+              <p style="color:#a1a1aa;margin:0;">
+                Eje diario fundamental para viajeros del Baix Camp, el Priorat y la Ribera d’Ebre. Algunos trenes Regional Exprés circulan con paradas selectivas en el tramo del Garraf, por lo que conviene comprobar en las pantallas si el servicio efectúa parada en Vilanova o Sitges.
+              </p>
+            </article>
+
+            <article style="background:#18181b;border:1px solid #27272a;border-radius:12px;padding:18px;margin-bottom:14px;">
+              <h3 style="margin:0 0 8px;color:#ffffff;font-size:18px;">Línea R16: Tortosa / Ulldecona ↔ Tarragona ↔ Barcelona</h3>
+              <p style="color:#d4d4d8;margin:0 0 8px;">
+                <strong>Recorrido y estaciones clave:</strong> Ulldecona-Alcanar-La Sénia, Tortosa, L’Aldea-Amposta-Tortosa, L’Ametlla de Mar, L’Hospitalet de l’Infant, Cambrils, Vila-seca / Salou-PortAventura (según servicio), Tarragona, Torredembarra, Sant Vicenç de Calders y Barcelona Sants.
+              </p>
+              <p style="color:#a1a1aa;margin:0;">
+                Corredor vertebrador entre Terres de l’Ebre, la Costa Daurada y Barcelona. Combina servicios Regionales y Regional Exprés con diferentes tiempos de viaje según el número de paradas intermedias.
+              </p>
+            </article>
+
+            <article style="background:#18181b;border:1px solid #27272a;border-radius:12px;padding:18px;margin-bottom:14px;">
+              <h3 style="margin:0 0 8px;color:#ffffff;font-size:18px;">Línea RT1: Tarragona ↔ Vila-seca ↔ Reus ↔ La Plana-Picamoixons</h3>
+              <p style="color:#d4d4d8;margin:0 0 8px;">
+                <strong>Recorrido y estaciones clave:</strong> Tarragona, Vila-seca, Reus, La Selva del Camp, Alcover y La Plana-Picamoixons.
+              </p>
+              <p style="color:#a1a1aa;margin:0;">
+                Servicio de cercanías del Camp de Tarragona pensado para trayectos interurbanos rápidos, desplazamientos laborales o universitarios y enlaces directos con trenes de las líneas R14 y R15.
+              </p>
+            </article>
+
+            <article style="background:#18181b;border:1px solid #27272a;border-radius:12px;padding:18px;">
+              <h3 style="margin:0 0 8px;color:#ffffff;font-size:18px;">Línea RT2: L’Arboç ↔ Sant Vicenç de Calders ↔ Tarragona ↔ Salou-PortAventura</h3>
+              <p style="color:#d4d4d8;margin:0 0 8px;">
+                <strong>Recorrido y estaciones clave:</strong> L’Arboç, El Vendrell, Sant Vicenç de Calders, Torredembarra, Altafulla-Tamarit, Tarragona y Salou-PortAventura.
+              </p>
+              <p style="color:#a1a1aa;margin:0;">
+                Facilita los desplazamientos cotidianos entre el Baix Penedès y la costa del Tarragonès sin necesidad de realizar transbordo en Tarragona ciudad.
+              </p>
+            </article>
+          </section>
+
+          <section aria-labelledby="horarios-orientativos" style="margin-bottom:36px;">
+            <h2 id="horarios-orientativos" style="font-size:24px;color:#ffffff;margin:0 0 12px;">
+              Horarios orientativos Tarragona ↔ Barcelona (Laborables)
+            </h2>
+            <p style="color:#d4d4d8;margin:0 0 16px;">
+              A modo de referencia orientativa para planificar la jornada, la duración habitual del trayecto en servicios Regionales y Regional Exprés entre Tarragona y Barcelona Sants oscila entre 1 hora y 5 minutos y 1 hora y 20 minutos, dependiendo de las paradas en Altafulla, Torredembarra, Sant Vicenç de Calders y el tramo del Garraf.
+            </p>
+            <div style="overflow-x:auto;">
+              <table style="width:100%;border-collapse:collapse;font-size:14px;background:#18181b;border:1px solid #27272a;">
+                <thead>
+                  <tr style="background:#27272a;color:#ffffff;text-align:left;">
+                    <th style="padding:10px 12px;">Sentido</th>
+                    <th style="padding:10px 12px;">Salida aprox.</th>
+                    <th style="padding:10px 12px;">Llegada aprox.</th>
+                    <th style="padding:10px 12px;">Corredor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-top:1px solid #27272a;">
+                    <td style="padding:10px 12px;">Tarragona → Barcelona Sants</td>
+                    <td style="padding:10px 12px;">05:51 / 06:21 / 06:51</td>
+                    <td style="padding:10px 12px;">07:06 / 07:36 / 08:06</td>
+                    <td style="padding:10px 12px;">Regional / Exprés (primera hora)</td>
+                  </tr>
+                  <tr style="border-top:1px solid #27272a;">
+                    <td style="padding:10px 12px;">Tarragona → Barcelona Sants</td>
+                    <td style="padding:10px 12px;">07:21 / 07:51 / 08:21</td>
+                    <td style="padding:10px 12px;">08:36 / 09:06 / 09:36</td>
+                    <td style="padding:10px 12px;">Hora punta mañana (R14/R15/R16)</td>
+                  </tr>
+                  <tr style="border-top:1px solid #27272a;">
+                    <td style="padding:10px 12px;">Tarragona → Barcelona Sants</td>
+                    <td style="padding:10px 12px;">09:21 / 10:21 (cadencia horaria)</td>
+                    <td style="padding:10px 12px;">10:36 / 11:36</td>
+                    <td style="padding:10px 12px;">Media mañana</td>
+                  </tr>
+                  <tr style="border-top:1px solid #27272a;">
+                    <td style="padding:10px 12px;">Barcelona Sants → Tarragona</td>
+                    <td style="padding:10px 12px;">06:13 / 07:13 / 08:13</td>
+                    <td style="padding:10px 12px;">07:28 / 08:28 / 09:28</td>
+                    <td style="padding:10px 12px;">Mañana sentido sur</td>
+                  </tr>
+                  <tr style="border-top:1px solid #27272a;">
+                    <td style="padding:10px 12px;">Barcelona Sants → Tarragona</td>
+                    <td style="padding:10px 12px;">17:13 / 18:13 / 19:13</td>
+                    <td style="padding:10px 12px;">18:28 / 19:28 / 20:28</td>
+                    <td style="padding:10px 12px;">Hora punta regreso tarde</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p style="color:#a1a1aa;font-size:13px;margin:10px 0 0;">
+              Nota: Horarios orientativos sujetos a alteraciones operativas u obras en la infraestructura. Verifica siempre la salida exacta antes de acceder al andén en la <a href="/horarios" style="color:#f87171;">sección de horarios</a> y los avisos en <a href="/incidencias" style="color:#f87171;">incidencias en red</a>.
+            </p>
+          </section>
+
+          <section aria-labelledby="transbordos-reclamaciones" style="margin-bottom:36px;">
+            <h2 id="transbordos-reclamaciones" style="font-size:24px;color:#ffffff;margin:0 0 12px;">
+              Consejos de transbordo, justificantes de retraso y devolución exprés
+            </h2>
+            <p style="color:#d4d4d8;margin:0 0 12px;">
+              <strong>Transbordos en Sant Vicenç de Calders:</strong> En horas punta (07:00–09:00 y 17:30–19:30) conviene prever un margen de 8 a 12 minutos al cambiar entre Regionales (R14, R15, R16) y cercanías R2 Sud o R4. Revisa las pantallas de vía al bajar porque los trenes suelen operar en andenes distintos comunicados por paso inferior.
+            </p>
+            <p style="color:#d4d4d8;margin:0 0 12px;">
+              <strong>Validación de títulos:</strong> Si utilizas T-mobilitat, tarjetas de la ATM Camp de Tarragona o Abono Recurrente, comprueba si el cambio de operador o de zona tarifaria exige validar en las máquinas de transbordo antes de subir al segundo convoy.
+            </p>
+            <p style="color:#d4d4d8;margin:0;">
+              <strong>Justificantes y compensación:</strong> Ante demoras relevantes, solicita el justificante oficial de retraso en atención al cliente o descárgalo en la web de Rodalies indicando fecha y franja horaria. Conserva siempre tu billete o localizador QR para tramitar devoluciones o indemnizaciones en Renfe o el canje Devuelve Exprés en taquilla cuando proceda.
+            </p>
+          </section>
+        </main>
+
+        <footer style="border-top:1px solid #27272a;padding-top:20px;color:#a1a1aa;font-size:13px;">
+          <p style="margin:0 0 10px;">
+            © 2026 Vagón Abierto · Comunidad independiente de viajeros de Tarragona. Sin vinculación con Renfe, Adif ni Rodalies de Catalunya.
+          </p>
+          <p style="margin:0;">
+            <a href="/guia-rodalies" style="color:#d4d4d8;margin-right:12px;">Guía Rodalies</a>
+            <a href="/horarios" style="color:#d4d4d8;margin-right:12px;">Horarios</a>
+            <a href="/estaciones" style="color:#d4d4d8;margin-right:12px;">Estaciones</a>
+            <a href="/incidencias" style="color:#d4d4d8;margin-right:12px;">Incidencias</a>
+            <a href="/quienes-somos" style="color:#d4d4d8;margin-right:12px;">Quiénes somos</a>
+            <a href="/contacto" style="color:#d4d4d8;margin-right:12px;">Contacto</a>
+            <a href="/privacidad" style="color:#d4d4d8;">Política de Privacidad</a>
+          </p>
+        </footer>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -6,7 +6,6 @@ import { signOutUser } from '../lib/auth';
 import { PHOTO_ACCEPT, validatePhoto, uploadPhoto, removePhoto } from '../lib/chatPhotos';
 import MentionText from './MentionText';
 import PhotoMessage from './PhotoMessage';
-import AdBanner from './AdBanner';
 
 const MESSAGE_LIMIT = 500;
 const HISTORY_FETCH_LIMIT = 50;
@@ -418,7 +417,6 @@ const ChatRoom = ({ user, room, zone, onBack, onSignOut }) => {
             </button>
           </form>
         </div>
-        {!loading && !loadError && messages.length > 0 && <AdBanner />}
       </div>
     </div>
   );
