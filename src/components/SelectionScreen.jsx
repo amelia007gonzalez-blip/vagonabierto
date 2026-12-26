@@ -65,17 +65,31 @@ function buildUrl(seed, top, hairColor, eyes, clothing, accessories, bg) {
   return `https://api.dicebear.com/9.x/avataaars/svg?${params.toString()}`;
 }
 
+const PROFILE_STORAGE_KEY = 'vagon_saved_profile';
+
+const loadSavedProfile = () => {
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 const SelectionScreen = ({ sessionUser, onSelect }) => {
-  const [username, setUsername] = useState(sessionUser?.user_metadata?.alias || '');
-  const [selectedSeed, setSelectedSeed] = useState('Felix');
-  const [top, setTop] = useState('shortFlat');
-  const [hairColor, setHairColor] = useState('724133');
-  const [eyes, setEyes] = useState('default');
-  const [clothing, setClothing] = useState('hoodie');
-  const [accessories, setAccessories] = useState('blank');
-  const [bg, setBg] = useState(bgColors[0]);
-  const [selectedRoom, setSelectedRoom] = useState(CHAT_ROUTES[0]);
-  const [zone, setZone] = useState(ZONES[0]);
+  const savedProfile = loadSavedProfile();
+  const [username, setUsername] = useState(savedProfile?.name || sessionUser?.user_metadata?.alias || '');
+  const [selectedSeed, setSelectedSeed] = useState(savedProfile?.seed || 'Felix');
+  const [top, setTop] = useState(savedProfile?.top || 'shortFlat');
+  const [hairColor, setHairColor] = useState(savedProfile?.hairColor || '724133');
+  const [eyes, setEyes] = useState(savedProfile?.eyes || 'default');
+  const [clothing, setClothing] = useState(savedProfile?.clothing || 'hoodie');
+  const [accessories, setAccessories] = useState(savedProfile?.accessories || 'blank');
+  const [bg, setBg] = useState(savedProfile?.bg || bgColors[0]);
+  const [selectedRoom, setSelectedRoom] = useState(() =>
+    CHAT_ROUTES.find(r => r.id === savedProfile?.roomId) || CHAT_ROUTES[0],
+  );
+  const [zone, setZone] = useState(savedProfile?.zone || ZONES[0]);
   const [showError, setShowError] = useState(false);
   const [onlineCounts, setOnlineCounts] = useState({});
 
@@ -108,6 +122,25 @@ const SelectionScreen = ({ sessionUser, onSelect }) => {
       setShowError(true);
       setTimeout(() => setShowError(false), 3000);
       return;
+    }
+    try {
+      localStorage.setItem(
+        PROFILE_STORAGE_KEY,
+        JSON.stringify({
+          name: username.trim(),
+          seed: selectedSeed,
+          top,
+          hairColor,
+          eyes,
+          clothing,
+          accessories,
+          bg,
+          zone,
+          roomId: selectedRoom.id,
+        }),
+      );
+    } catch {
+      // Ignora restricciones de almacenamiento del navegador
     }
     onSelect({ id: sessionUser.id, name: username.trim(), img: avatarUrl, seed: selectedSeed }, selectedRoom, zone);
   };

@@ -24,21 +24,31 @@ const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones, onOp
       })
       .catch(() => {});
 
-    const fetchLatest = async () => {
-      const { data, error } = await supabase
-        .from('incidents')
-        .select(INCIDENT_COLUMNS)
-        .order('created_at', { ascending: false })
-        .limit(PUBLIC_INCIDENTS_LIMIT);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-      if (!active) return;
-      if (error || !Array.isArray(data)) {
-        setLoadError(true);
-      } else {
-        setIncidents(data);
-        setLoadError(false);
+    const fetchLatest = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('incidents')
+          .select(INCIDENT_COLUMNS)
+          .order('created_at', { ascending: false })
+          .limit(PUBLIC_INCIDENTS_LIMIT)
+          .abortSignal(controller.signal);
+
+        if (!active) return;
+        if (error || !Array.isArray(data)) {
+          setLoadError(true);
+        } else {
+          setIncidents(data);
+          setLoadError(false);
+        }
+      } catch {
+        if (active) setLoadError(true);
+      } finally {
+        clearTimeout(timeoutId);
+        if (active) setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchLatest();
@@ -56,6 +66,8 @@ const TravelerGuide = ({ onOpenIncidents, onOpenHorarios, onOpenEstaciones, onOp
 
     return () => {
       active = false;
+      clearTimeout(timeoutId);
+      controller.abort();
       supabase.removeChannel(channel);
     };
   }, []);

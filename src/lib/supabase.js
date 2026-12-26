@@ -11,4 +11,27 @@ const validKey = envKey.startsWith('eyJ')
   ? envKey
   : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhmeXBqc3ZwaWNsbXJvbHd1cHZ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0MjU2MDIsImV4cCI6MjA5MDAwMTYwMn0.7t_iE9-EtzFfoUp-Yp6FrD8d14tTbSNTcFm1-PcE0os';
 
-export const supabase = createClient(validUrl, validKey);
+// Evita bloqueos y timeouts de Navigator LockManager entre pestañas o montajes dobles de React
+const inMemoryLocks = new Map();
+
+async function memoryLock(name, _acquireTimeout, fn) {
+  const prev = inMemoryLocks.get(name) || Promise.resolve();
+  const next = prev.catch(() => {}).then(() => fn());
+  const tracked = next.catch(() => {});
+  inMemoryLocks.set(name, tracked);
+  try {
+    return await next;
+  } finally {
+    if (inMemoryLocks.get(name) === tracked) {
+      inMemoryLocks.delete(name);
+    }
+  }
+}
+
+export const supabase = createClient(validUrl, validKey, {
+  auth: {
+    lock: memoryLock,
+    persistSession: true,
+    autoRefreshToken: true,
+  },
+});

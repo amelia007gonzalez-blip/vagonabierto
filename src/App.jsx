@@ -71,17 +71,34 @@ const App = () => {
   }, []);
 
   const startChat = useCallback(() => {
-    go(sessionUser ? VIEWS.STANDARDS : VIEWS.AUTH);
+    if (!sessionUser) {
+      go(VIEWS.AUTH);
+      return;
+    }
+    const accepted = localStorage.getItem('vagon_standards_accepted') === '1';
+    go(accepted ? VIEWS.SELECTION : VIEWS.STANDARDS);
   }, [go, sessionUser]);
 
+  const handleAuthenticated = useCallback(() => {
+    const accepted = localStorage.getItem('vagon_standards_accepted') === '1';
+    go(accepted ? VIEWS.SELECTION : VIEWS.STANDARDS);
+  }, [go]);
+
   if (recovering) {
-    return <AuthScreen recovery onAuthenticated={() => go(VIEWS.STANDARDS)} />;
+    return <AuthScreen recovery onAuthenticated={handleAuthenticated} />;
   }
   if (view === VIEWS.AUTH) {
-    return <AuthScreen onAuthenticated={() => go(VIEWS.STANDARDS)} onBack={() => go(VIEWS.LANDING)} />;
+    return <AuthScreen onAuthenticated={handleAuthenticated} onBack={() => go(VIEWS.LANDING)} />;
   }
-  if (ready && !sessionUser && (view === VIEWS.CHAT || view === VIEWS.SELECTION)) {
-    return <AuthScreen onAuthenticated={() => go(VIEWS.STANDARDS)} onBack={() => go(VIEWS.LANDING)} />;
+  if (!ready && (view === VIEWS.CHAT || view === VIEWS.SELECTION || view === VIEWS.STANDARDS)) {
+    return (
+      <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-xs font-bold uppercase tracking-widest text-zinc-500">
+        Conectando con el vagón...
+      </div>
+    );
+  }
+  if (ready && !sessionUser && (view === VIEWS.CHAT || view === VIEWS.SELECTION || view === VIEWS.STANDARDS)) {
+    return <AuthScreen onAuthenticated={handleAuthenticated} onBack={() => go(VIEWS.LANDING)} />;
   }
   if (view === VIEWS.CHAT) {
     if (!selectedRoom || !userProfile) {
@@ -103,6 +120,7 @@ const App = () => {
         room={selectedRoom}
         zone={zone}
         onBack={() => go(VIEWS.SELECTION)}
+        onSwitchRoom={(nextRoom) => setSelectedRoom(nextRoom)}
         onSignOut={() => {
           setUserProfile(null);
           setZone(null);
@@ -139,7 +157,17 @@ const App = () => {
       {/* ── Standards modal ── */}
       <AnimatePresence>
         {view === VIEWS.STANDARDS && (
-          <StandardsScreen onAccept={() => go(VIEWS.SELECTION)} onCancel={() => go(VIEWS.LANDING)} />
+          <StandardsScreen
+            onAccept={() => {
+              try {
+                localStorage.setItem('vagon_standards_accepted', '1');
+              } catch {
+                // Ignora restricciones de almacenamiento del navegador
+              }
+              go(VIEWS.SELECTION);
+            }}
+            onCancel={() => go(VIEWS.LANDING)}
+          />
         )}
       </AnimatePresence>
 

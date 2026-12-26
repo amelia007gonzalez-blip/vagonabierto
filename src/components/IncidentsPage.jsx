@@ -25,20 +25,30 @@ export function IncidentsPage({ onBack, sessionUser, onLogin }) {
     setLoading(true);
     setLoadError(false);
 
-    const fetchIncidents = async () => {
-      const { data, error } = await supabase
-        .from('incidents')
-        .select(INCIDENT_COLUMNS)
-        .order('created_at', { ascending: false })
-        .limit(INCIDENT_LIMIT);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-      if (!active) return;
-      if (error || !Array.isArray(data)) {
-        setLoadError(true);
-      } else {
-        setIncidents(data);
+    const fetchIncidents = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('incidents')
+          .select(INCIDENT_COLUMNS)
+          .order('created_at', { ascending: false })
+          .limit(INCIDENT_LIMIT)
+          .abortSignal(controller.signal);
+
+        if (!active) return;
+        if (error || !Array.isArray(data)) {
+          setLoadError(true);
+        } else {
+          setIncidents(data);
+        }
+      } catch {
+        if (active) setLoadError(true);
+      } finally {
+        clearTimeout(timeoutId);
+        if (active) setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchIncidents();
@@ -53,6 +63,8 @@ export function IncidentsPage({ onBack, sessionUser, onLogin }) {
 
     return () => {
       active = false;
+      clearTimeout(timeoutId);
+      controller.abort();
       supabase.removeChannel(channel);
     };
   }, [reloadKey]);
