@@ -116,6 +116,7 @@ const App = () => {
     }
     return (
       <ChatRoom
+        key={selectedRoom?.id || 'CAFETERIA'}
         user={userProfile}
         room={selectedRoom}
         zone={zone}

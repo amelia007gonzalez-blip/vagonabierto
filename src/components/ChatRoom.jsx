@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Send,
   ArrowLeft,
@@ -17,7 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../lib/supabase';
 import { signOutUser } from '../lib/auth';
 import { CHAT_ROUTES } from '../lib/chatConfig';
 import { PHOTO_ACCEPT, validatePhoto, uploadPhoto, removePhoto } from '../lib/chatPhotos';
@@ -26,7 +25,35 @@ import PhotoMessage from './PhotoMessage';
 
 const MESSAGE_LIMIT = 500;
 const HISTORY_FETCH_LIMIT = 50;
-const FETCH_TIMEOUT_MS = 10000;
+const FETCH_TIMEOUT_MS = 8000;
+
+const withTimeout = (promise, ms) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error('timeout')), ms);
+  Promise.resolve(promise).then(
+    (val) => { clearTimeout(timer); resolve(val); },
+    (err) => { clearTimeout(timer); reject(err); },
+  );
+});
+
+const fetchMessagesDirect = async (roomId, signal) => {
+  const params = new URLSearchParams({
+    select: MESSAGE_COLUMNS,
+    room_id: `eq.${roomId}`,
+    order: 'created_at.desc',
+    limit: String(HISTORY_FETCH_LIMIT),
+  });
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/messages?${params.toString()}`, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    },
+    signal,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data)) throw new Error('Invalid response');
+  return data;
+};
 const emojis = ['😊', '😂', '🔥', '🚀', '🚆', '⏰', '⚠️', '👍', '❤️', '🙌', '😴', '😤', '🎉', '💪', '✌️', '🫶'];
 
 const stations = [
@@ -109,6 +136,7 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleteError, setDeleteError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [onlineCounts, setOnlineCounts] = useState({});
   const [liveStatus, setLiveStatus] = useState({ weather: null, corridorAlerts: 0 });
   const [showOlderBotBulletins, setShowOlderBotBulletins] = useState(false);
@@ -120,42 +148,58 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
-    setLoading(true);
-    setLoadError(false);
-    setMessages([]);
-    setShowOlderBotBulletins(false);
 
     const addMessage = (msg) => {
       setMessages(prev => (prev.some(m => m.id === msg.id) ? prev : [...prev, msg]));
     };
 
     const fetchMessages = async () => {
+      let primaryError = null;
       try {
-        const { data, error } = await supabase
-          .from('messages')
-          .select(MESSAGE_COLUMNS)
-          .eq('room_id', roomId)
-          .order('created_at', { ascending: false })
-          .limit(HISTORY_FETCH_LIMIT)
-          .abortSignal(controller.signal);
+        const { data, error } = await withTimeout(
+          supabase
+            .from('messages')
+            .select(MESSAGE_COLUMNS)
+            .eq('room_id', roomId)
+            .order('created_at', { ascending: false })
+            .limit(HISTORY_FETCH_LIMIT)
+            .abortSignal(controller.signal),
+          FETCH_TIMEOUT_MS,
+        );
 
         if (!active) return;
-        if (error || !Array.isArray(data)) {
-          setLoadError(true);
-        } else {
+        if (!error && Array.isArray(data)) {
           setMessages([...data].reverse());
+          return;
         }
+        primaryError = error;
+      } catch (err) {
+        primaryError = err;
+      }
+
+      if (!active) return;
+
+      // Fallback directo por REST si la sesión auth local está caducada o atascada
+      try {
+        const directRows = await withTimeout(
+          fetchMessagesDirect(roomId, controller.signal),
+          FETCH_TIMEOUT_MS,
+        );
+        if (!active) return;
+        setMessages([...directRows].reverse());
+        const errText = String(primaryError?.code || primaryError?.message || '');
+        if (/PGRST301|JWT|401|expired/i.test(errText)) {
+          setSessionExpired(true);
+        }
+        return;
       } catch {
         if (active) setLoadError(true);
-      } finally {
-        clearTimeout(timeoutId);
-        if (active) setLoading(false);
       }
     };
 
-    fetchMessages();
+    fetchMessages().finally(() => {
+      if (active) setLoading(false);
+    });
 
     const channel = supabase
       .channel(`messages-${roomId}`)
@@ -169,7 +213,6 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
 
     return () => {
       active = false;
-      clearTimeout(timeoutId);
       controller.abort();
       supabase.removeChannel(channel);
     };
@@ -181,33 +224,39 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
 
   useEffect(() => {
     let active = true;
-    const presenceChannel = supabase.channel('vagon_presence');
+    let presenceChannel = null;
 
-    const updateCounts = () => {
+    const timer = setTimeout(() => {
       if (!active) return;
-      const state = presenceChannel.presenceState();
-      const counts = {};
-      for (const key in state) {
-        state[key].forEach(p => {
-          if (p.room_id) {
-            counts[p.room_id] = (counts[p.room_id] || 0) + 1;
+      presenceChannel = supabase.channel('vagon_presence');
+
+      const updateCounts = () => {
+        if (!active || !presenceChannel) return;
+        const state = presenceChannel.presenceState();
+        const counts = {};
+        for (const key in state) {
+          state[key].forEach(p => {
+            if (p.room_id) {
+              counts[p.room_id] = (counts[p.room_id] || 0) + 1;
+            }
+          });
+        }
+        setOnlineCounts(counts);
+      };
+
+      presenceChannel
+        .on('presence', { event: 'sync' }, updateCounts)
+        .subscribe(async (status) => {
+          if (status === 'SUBSCRIBED' && active && presenceChannel) {
+            await presenceChannel.track({ room_id: roomId, user: user?.name || 'Viajero' });
           }
         });
-      }
-      setOnlineCounts(counts);
-    };
-
-    presenceChannel
-      .on('presence', { event: 'sync' }, updateCounts)
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED' && active) {
-          await presenceChannel.track({ room_id: roomId, user: user?.name || 'Viajero' });
-        }
-      });
+    }, 80);
 
     return () => {
       active = false;
-      supabase.removeChannel(presenceChannel);
+      clearTimeout(timer);
+      if (presenceChannel) supabase.removeChannel(presenceChannel);
     };
   }, [roomId, user?.name]);
 
@@ -441,44 +490,39 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
         </div>
       </div>
 
-      <AnimatePresence>
-        {showRadio && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="bg-zinc-900 border-b border-zinc-800 overflow-hidden shrink-0"
-          >
-            <div className="px-5 py-3 flex items-center gap-4">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${radioPlaying ? 'bg-blue-500 animate-pulse' : 'bg-zinc-700'}`}>
-                <Radio size={14} className="text-white" />
-              </div>
-              <div className="flex-1 flex gap-2 overflow-x-auto scrollbar-hide">
-                {stations.map((s) => (
-                  <button key={s.name}
-                    onClick={() => { setRadioStation(s); setRadioPlaying(true); }}
-                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                      radioStation.name === s.name && radioPlaying
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
-                    }`}
-                  >
-                    {s.name}
-                  </button>
-                ))}
-              </div>
-              <button
-                onClick={() => setRadioPlaying(!radioPlaying)}
-                className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest transition-all ${
-                  radioPlaying ? 'bg-red-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-500'
-                }`}
-              >
-                {radioPlaying ? 'Parar' : 'Play'}
-              </button>
+      {showRadio && (
+        <div
+          className="bg-zinc-900 border-b border-zinc-800 overflow-hidden shrink-0"
+        >
+          <div className="px-5 py-3 flex items-center gap-4">
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center ${radioPlaying ? 'bg-blue-500 animate-pulse' : 'bg-zinc-700'}`}>
+              <Radio size={14} className="text-white" />
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div className="flex-1 flex gap-2 overflow-x-auto scrollbar-hide">
+              {stations.map((s) => (
+                <button key={s.name}
+                  onClick={() => { setRadioStation(s); setRadioPlaying(true); }}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    radioStation.name === s.name && radioPlaying
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                  }`}
+                >
+                  {s.name}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setRadioPlaying(!radioPlaying)}
+              className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest transition-all ${
+                radioPlaying ? 'bg-red-600 text-white' : 'bg-blue-600 text-white hover:bg-blue-500'
+              }`}
+            >
+              {radioPlaying ? 'Parar' : 'Play'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scrollbar-hide">
         {loading && (
@@ -488,7 +532,7 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <AlertCircle className="text-red-400" size={28} />
             <p className="text-sm text-zinc-400">No se pudieron cargar los mensajes.</p>
-            <button onClick={() => setReloadKey(k => k + 1)}
+            <button onClick={() => { setLoading(true); setLoadError(false); setReloadKey(k => k + 1); }}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 text-white text-xs font-bold hover:bg-zinc-700">
               <RotateCw size={14} /> Reintentar
             </button>
@@ -528,6 +572,15 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
           </div>
         )}
 
+        {!loading && !loadError && sessionExpired && (
+          <div className="bg-orange-500/10 border border-orange-500/30 rounded-2xl px-4 py-3 text-xs text-orange-200 flex items-center justify-between gap-3">
+            <span>Tu sesión caducó. Estás en modo lectura; vuelve a entrar para enviar mensajes.</span>
+            <button onClick={handleSignOut} className="shrink-0 px-3 py-1 rounded-lg bg-orange-500/20 hover:bg-orange-500/30 text-orange-100 font-bold">
+              Reingresar
+            </button>
+          </div>
+        )}
+
         {!loading && !loadError && messages.length > 0 && humanCount === 0 && (
           <div className="bg-blue-500/10 border border-blue-500/20 rounded-2xl px-4 py-3 text-xs text-blue-200 flex items-center gap-2">
             <Info size={14} className="text-blue-400 shrink-0" />
@@ -539,9 +592,7 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
           const isMe = Boolean(user?.id) && msg.user_id === user.id;
           const isOfficial = Boolean(msg.is_system);
           return (
-            <motion.div key={msg.id}
-              initial={{ opacity: 0, x: isMe ? 20 : -20 }}
-              animate={{ opacity: 1, x: 0 }}
+            <div key={msg.id}
               className={`flex gap-3 ${isMe ? 'flex-row-reverse' : ''}`}
             >
               {!isMe && msg.user_avatar && (
@@ -587,24 +638,22 @@ const ChatRoom = ({ user, room, zone, onBack, onSwitchRoom, onSignOut }) => {
                   )}
                 </div>
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
 
-      <AnimatePresence>
-        {showEmojis && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
-            className="bg-zinc-900 border-t border-zinc-800 px-4 py-3 grid grid-cols-8 gap-2 shrink-0"
-          >
-            {emojis.map(e => (
-              <button key={e} type="button" onClick={() => setNewMessage(prev => (prev + e).slice(0, MESSAGE_LIMIT))}
-                className="text-2xl hover:scale-125 transition-transform p-1 rounded-xl"
-              >{e}</button>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {showEmojis && (
+        <div
+          className="bg-zinc-900 border-t border-zinc-800 px-4 py-3 grid grid-cols-8 gap-2 shrink-0"
+        >
+          {emojis.map(e => (
+            <button key={e} type="button" onClick={() => setNewMessage(prev => (prev + e).slice(0, MESSAGE_LIMIT))}
+              className="text-2xl hover:scale-125 transition-transform p-1 rounded-xl"
+            >{e}</button>
+          ))}
+        </div>
+      )}
 
       <div className="bg-zinc-900 border-t border-zinc-800 shrink-0 w-full">
         {/* Botones rápidos de estado con 1 toque */}

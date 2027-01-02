@@ -32,14 +32,28 @@ export function useSession() {
 
   useEffect(() => {
     let active = true;
-
-    supabase.auth.getSession().then(({ data }) => {
+    const timeoutId = setTimeout(() => {
       if (!active) return;
-      setSession(data.session);
       setReady(true);
-    });
+    }, 6000);
+
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        clearTimeout(timeoutId);
+        setSession(data?.session ?? null);
+        setReady(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        clearTimeout(timeoutId);
+        setSession(null);
+        setReady(true);
+      });
 
     const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      clearTimeout(timeoutId);
       setSession(nextSession);
       setReady(true);
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
@@ -48,6 +62,7 @@ export function useSession() {
 
     return () => {
       active = false;
+      clearTimeout(timeoutId);
       subscription.subscription.unsubscribe();
     };
   }, []);
